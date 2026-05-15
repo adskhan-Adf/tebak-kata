@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Tebak Huruf - 100 Level</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            color: white;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+        .letter-box {
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            color: #4a5568;
+            font-weight: 800;
+            font-size: 1.25rem;
+            border-radius: 12px;
+            margin: 4px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+        .key-btn {
+            transition: transform 0.1s active;
+        }
+        .key-btn:active {
+            transform: scale(0.9);
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-win {
+            animation: bounce 0.5s ease infinite;
+        }
+
+        #jumpscare-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        .jumpscare-text {
+            color: #ff0000;
+            font-size: 8rem;
+            font-weight: 900;
+            text-shadow: 0 0 20px #ff0000;
+            animation: shake 0.1s infinite;
+        }
+        @keyframes shake {
+            0% { transform: translate(2px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+        }
+    </style>
+</head>
+<body class="p-4">
+
+    <div id="start-menu" class="fixed inset-0 bg-indigo-900 z-[60] flex flex-col items-center justify-center p-6">
+        <h1 class="text-4xl font-black mb-8 text-center text-yellow-400">PILIH MODE DIGIT</h1>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full max-w-md">
+            <button onclick="startGameMode('auto')" class="col-span-2 sm:col-span-4 p-4 bg-white/20 hover:bg-white/30 rounded-2xl font-bold border-2 border-yellow-400">MODE LEVEL (1-100)</button>
+            <button onclick="startGameMode(3)" class="p-4 bg-white/10 hover:bg-white/20 rounded-xl font-bold">3 Digit</button>
+            <button onclick="startGameMode(4)" class="p-4 bg-white/10 hover:bg-white/20 rounded-xl font-bold">4 Digit</button>
+            <button onclick="startGameMode(5)" class="p-4 bg-white/10 hover:bg-white/20 rounded-xl font-bold">5 Digit</button>
+            <button onclick="startGameMode(6)" class="p-4 bg-white/10 hover:bg-white/20 rounded-xl font-bold">6 Digit</button>
+            <button onclick="startGameMode(7)" class="p-4 bg-white/10 hover:bg-white/20 rounded-xl font-bold">7 Digit</button>
+            <button onclick="startGameMode(8)" class="p-4 bg-white/10 hover:bg-white/20 rounded-xl font-bold">8 Digit</button>
+            <button onclick="startGameMode(9)" class="p-4 bg-white/10 hover:bg-white/20 rounded-xl font-bold">9 Digit</button>
+            <button onclick="startGameMode(10)" class="p-4 bg-white/10 hover:bg-white/20 rounded-xl font-bold">10 Digit</button>
+        </div>
+    </div>
+
+    <div id="jumpscare-overlay">
+        <div class="jumpscare-text">SALAH!</div>
+    </div>
+
+    <div class="w-full max-w-md">
+        <!-- Header Stats -->
+        <div class="flex justify-between items-center mb-6 glass-card p-4">
+            <div class="text-center">
+                <p class="text-xs opacity-80 uppercase tracking-widest">Level</p>
+                <p id="level-display" class="text-2xl font-extrabold">1</p>
+            </div>
+            <div class="text-center">
+                <p class="text-xs opacity-80 uppercase tracking-widest">Skor</p>
+                <p id="score-display" class="text-2xl font-extrabold text-yellow-300">0</p>
+            </div>
+            <div class="text-center">
+                <p class="text-xs opacity-80 uppercase tracking-widest">Nyawa</p>
+                <p id="lives-display" class="text-2xl font-extrabold text-red-400">❤❤❤</p>
+            </div>
+        </div>
+
+        <div class="glass-card p-8 mb-6 text-center">
+            <h2 id="hint-text" class="text-lg font-medium mb-4 opacity-90 italic">Tebak kata ini!</h2>
+            
+            <div id="word-container" class="flex flex-wrap justify-center mb-8">
+                <!-- Boxes will be generated here -->
+            </div>
+
+            <div id="message-box" class="h-8 text-sm font-bold mb-4"></div>
+        </div>
+
+        <div class="glass-card p-4">
+            <div id="keyboard" class="grid grid-cols-7 gap-2">
+                <!-- Keys will be generated here -->
+            </div>
+        </div>
+        
+        <button id="reset-btn" class="mt-6 w-full py-3 bg-white/20 hover:bg-white/30 rounded-xl font-bold transition-all text-sm uppercase tracking-widest">
+            Ulangi Level
+        </button>
+        <button onclick="location.reload()" class="mt-2 w-full py-2 text-xs opacity-50 hover:opacity-100 transition-all uppercase">
+            Kembali ke Menu Utama
+        </button>
+    </div>
+
+    <!-- Modals -->
+    <div id="modal-overlay" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 p-6">
+        <div class="glass-card p-8 max-w-xs w-full text-center">
+            <h2 id="modal-title" class="text-3xl font-black mb-4">HEBAT!</h2>
+            <p id="modal-desc" class="mb-6">Kamu berhasil melewati level ini.</p>
+            <button id="modal-action" class="w-full py-4 bg-yellow-400 text-indigo-900 font-black rounded-2xl hover:bg-yellow-300 transition-colors">
+                LANJUTKAN
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const wordDatabase = {
+            3: ["API", "AIR", "CAT", "IBU", "TAS", "BUS", "GAS", "LAP", "TOP", "JAM"],
+            4: ["BUKU", "MEJA", "BOLA", "ROTI", "KOPI", "PENA", "PADI", "SAPI", "GULA", "IKAN"],
+            5: ["LAMPU", "RUMAH", "GAJAH", "POHON", "PINTU", "KAPAL", "BERAS", "HUJAN", "BUNDA", "MAMBA"],
+            6: ["SEPEDA", "KERTAS", "KELAPA", "PISANG", "SEPATU", "CELANA", "DONATE", "KANCIL", "MENTRI", "REBANA"],
+            7: ["HARIMAU", "PESAWAT", "TELEPON", "BELAJAR", "BINTANG", "MATAHARI", "SEKOLAH", "PELANGI", "JERAPAH", "KERINGA"],
+            8: ["KOMPUTER", "KLOSET", "MATAHARI", "GUBERNUR", "PRAMUKA", "MERDEKA", "SEMESTER", "BIOLOGI", "ISTIMEWA", "KELUARGA"],
+            9: ["INDONESIA", "KEMERDEKAAN", "MATEMATIKA", "BOROBUDUR", "KESEHATAN", "PANCASILA", "ASTRONOMI", "GEOGRAFI", "PENDIDIKAN", "TEKNOLOGI"],
+            10: ["PEMERINTAH", "LINGKUNGAN", "KENDARAAN", "PERJALANAN", "KECERDASAN", "KOMUNIKASI", "PENGALAMAN", "PENGETAHUAN", "PERJUANGAN", "PEMBANGUNAN"]
+        };
+
+        // Menambahkan pelacakan level untuk setiap mode
+        let currentProgress = {
+            'auto': 1,
+            3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1
+        };
+
+        let level = 1;
+        let score = 0;
+        let lives = 3;
+        let targetWord = "";
+        let guessedLetters = [];
+        let selectedDigitMode = 'auto';
+
+        function startGameMode(mode) {
+            selectedDigitMode = mode;
+            // Ambil level terakhir yang dicapai untuk mode ini
+            level = currentProgress[mode];
+            document.getElementById('start-menu').style.display = 'none';
+            initLevel();
+        }
+
+        function initLevel() {
+            let wordLength;
+            if (selectedDigitMode === 'auto') {
+                if (level <= 10) wordLength = level <= 5 ? 3 : 4;
+                else if (level <= 20) wordLength = 4;
+                else if (level <= 40) wordLength = 5;
+                else if (level <= 60) wordLength = 6;
+                else if (level <= 80) wordLength = Math.random() > 0.5 ? 7 : 8;
+                else wordLength = Math.random() > 0.5 ? 9 : 10;
+            } else {
+                wordLength = selectedDigitMode;
+            }
+
+            const pool = wordDatabase[wordLength] || wordDatabase[10];
+            targetWord = pool[Math.floor(Math.random() * pool.length)].toUpperCase();
+            guessedLetters = [];
+            
+            updateDisplay();
+            renderWord();
+            renderKeyboard();
+            hideModal();
+            document.getElementById('message-box').innerText = "";
+        }
+
+        function updateDisplay() {
+            document.getElementById('level-display').innerText = level;
+            document.getElementById('score-display').innerText = score;
+            let heartIcons = "";
+            for(let i=0; i<3; i++) {
+                heartIcons += i < lives ? "❤" : "🖤";
+            }
+            document.getElementById('lives-display').innerText = heartIcons;
+        }
+
+        function renderWord() {
+            const container = document.getElementById('word-container');
+            container.innerHTML = "";
+            
+            targetWord.split('').forEach(char => {
+                const box = document.createElement('div');
+                box.className = "letter-box";
+                if (guessedLetters.includes(char)) {
+                    box.innerText = char;
+                    box.classList.add('bg-green-100', 'text-green-600');
+                } else {
+                    box.innerText = "";
+                }
+                container.appendChild(box);
+            });
+        }
+
+        function renderKeyboard() {
+            const keyboard = document.getElementById('keyboard');
+            keyboard.innerHTML = "";
+            const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split('');
+            
+            letters.forEach(char => {
+                const btn = document.createElement('button');
+                btn.className = "key-btn py-3 bg-white/10 hover:bg-white/20 rounded-lg font-bold text-sm transition-all";
+                
+                if (guessedLetters.includes(char)) {
+                    btn.classList.add('opacity-30', 'cursor-not-allowed');
+                    btn.disabled = true;
+                }
+
+                btn.innerText = char;
+                btn.onclick = () => handleGuess(char);
+                keyboard.appendChild(btn);
+            });
+        }
+
+        function handleGuess(char) {
+            if (guessedLetters.includes(char) || lives <= 0) return;
+
+            guessedLetters.push(char);
+            
+            if (targetWord.includes(char)) {
+                // Correct guess
+                showMessage("Bagus!", "text-green-400");
+                renderWord();
+                checkWin();
+            } else {
+                triggerJumpscare();
+                
+                // Wrong guess
+                lives--;
+                score = Math.max(0, score - 5);
+                showMessage("Salah!", "text-red-400");
+                updateDisplay();
+                if (lives <= 0) {
+                    showGameOver();
+                }
+            }
+            renderKeyboard();
+        }
+
+        function triggerJumpscare() {
+            const overlay = document.getElementById('jumpscare-overlay');
+            overlay.style.display = 'flex';
+            
+            // Bergetar dan menghilang setelah 500ms
+            setTimeout(() => {
+                overlay.style.display = 'none';
+            }, 500);
+        }
+
+        function showMessage(text, colorClass) {
+            const msg = document.getElementById('message-box');
+            msg.innerText = text;
+            msg.className = `h-8 text-sm font-bold mb-4 ${colorClass}`;
+        }
+
+        function checkWin() {
+            const isWon = targetWord.split('').every(char => guessedLetters.includes(char));
+            if (isWon) {
+                score += (level * 10) + (lives * 5);
+                updateDisplay();
+                setTimeout(() => {
+                    if (level >= 100) {
+                        showVictory();
+                    } else {
+                        showLevelWin();
+                    }
+                }, 500);
+            }
+        }
+
+        function showLevelWin() {
+            const modal = document.getElementById('modal-overlay');
+            const title = document.getElementById('modal-title');
+            const desc = document.getElementById('modal-desc');
+            const action = document.getElementById('modal-action');
+
+            // Simpan level saat ini sebelum naik
+            const oldLevel = level;
+            // HANYA NAIK LEVEL JIKA MENANG
+            level++;
+            currentProgress[selectedDigitMode] = level;
+
+            title.innerText = "MANTAP!";
+            title.className = "text-3xl font-black mb-4 text-green-400 animate-win";
+            desc.innerText = `Level ${oldLevel} Berhasil! Kata: ${targetWord}`;
+            action.innerText = "LANJUT KE LEVEL " + level;
+            action.className = "w-full py-4 bg-green-500 text-white font-black rounded-2xl hover:bg-green-600 transition-colors";
+            action.onclick = () => {
+                lives = 3;
+                initLevel();
+            };
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function showGameOver() {
+            const modal = document.getElementById('modal-overlay');
+            const title = document.getElementById('modal-title');
+            const desc = document.getElementById('modal-desc');
+            const action = document.getElementById('modal-action');
+
+            // JIKA KALAH, LEVEL TIDAK BERTAMBAH (TETAP DI LEVEL SEKARANG)
+            title.innerText = "NYAWA HABIS!";
+            title.className = "text-3xl font-black mb-4 text-red-500";
+            desc.innerText = `Jawaban tadi adalah: ${targetWord}. Kamu gagal di Level ${level}. Coba lagi sampai berhasil!`;
+            action.innerText = "ULANGI LEVEL " + level;
+            action.className = "w-full py-4 bg-orange-500 text-white font-black rounded-2xl hover:bg-orange-600 transition-colors";
+            action.onclick = () => {
+                lives = 3;
+                initLevel(); // Memulai ulang level yang sama dengan kata yang baru (acak)
+            };
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function showVictory() {
+            const modal = document.getElementById('modal-overlay');
+            const title = document.getElementById('modal-title');
+            const desc = document.getElementById('modal-desc');
+            const action = document.getElementById('modal-action');
+
+            title.innerText = "TAMAT!";
+            title.className = "text-3xl font-black mb-4 text-yellow-400 animate-win";
+            desc.innerText = `Luar biasa! Kamu menyelesaikan 100 level. Total skor: ${score}`;
+            action.innerText = "MAIN LAGI DARI AWAL";
+            action.onclick = () => {
+                level = 1;
+                score = 0;
+                lives = 3;
+                initLevel();
+            };
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function hideModal() {
+            document.getElementById('modal-overlay').classList.add('hidden');
+            document.getElementById('modal-overlay').classList.remove('flex');
+        }
+
+        document.getElementById('reset-btn').onclick = () => {
+            lives = 3;
+            initLevel();
+        };
+
+        // Support Physical Keyboard
+        window.addEventListener('keydown', (e) => {
+            const key = e.key.toUpperCase();
+            if (/^[A-Z]$/.test(key)) {
+                handleGuess(key);
+            }
+        });
+
+        // Start Game
+        window.onload = initLevel;
+
+    </script>
+</body>
+</html>
